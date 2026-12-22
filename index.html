@@ -3,13 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DEADLINE ZERO — survive the final six hours of a hackathon</title>
-<meta name="description" content="DEADLINE ZERO: a browser game about the last six hours of a student hackathon. Balance time, build, reliability, energy and morale, and ship something that works.">
+<title>DEADLINE ZERO - survive the final six hours of a hackathon</title>
+<meta name="description" content="DEADLINE ZERO: a browser game about the last six hours of a student hackathon. Balance time, build, reliability, energy and morale, debug the bug yourself, survive the demo, and ship something that works.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <a class="skip-link" href="#choices">Skip to choices</a>
+<p id="sr-status" class="sr-only" aria-live="polite"></p>
 
 <div class="app">
 
@@ -19,13 +20,11 @@
       <div class="title-copy">
         <p class="kicker">A game about the night before the deadline</p>
         <h1 class="masthead">DEADLINE<span class="amp">&nbsp;</span>ZERO</h1>
-        <p class="standfirst">Six hours. Three teammates. One repository that is not
-          going to finish itself. The demo is at midnight.</p>
-        <p class="intro">You are the lead of a small team at a campus hackathon.
-          The idea is good. The build is not done. Ira owns the backend and a strong
-          opinion about migrations. Neil owns pixels and a circadian rhythm.
-          Every choice tonight spends the same three currencies: time, attention
-          and the people around you. Ship something that survives its own demo.</p>
+        <p class="standfirst">Six hours. Three teammates. One push before midnight. Ship a demo that survives its own demo.</p>
+        <p class="intro">You lead a small team at a campus hackathon, and the submission form closes at midnight.
+          Every choice spends the same three currencies: time, attention, and the people around you.
+          Scope the pitch, debug the checkout bug yourself in a live code editor, manage your teammates'
+          fatigue - and face the judges in a final demo that remembers every corner you cut.</p>
         <div class="title-actions">
           <button id="btn-start" class="btn btn-primary" type="button">Start Run</button>
           <button id="btn-howto" class="btn btn-ghost" type="button">How to Play</button>
@@ -35,10 +34,9 @@
         <input id="team-name" class="team-input" type="text" maxlength="24"
                placeholder="Team Nullpointer" autocomplete="off">
         <p id="best-run" class="best-run" hidden></p>
-        <p class="credit">Built on Semester Survivor Simulator (MIT) · reimagined for LARPATHON</p>
+        <p class="credit">Built on Semester Survivor Simulator (MIT) - reimagined for LARPATHON by a solo developer</p>
       </div>
       <div class="title-art" aria-hidden="true">
-        <!-- Shared dusk-workshop illustration, small variant -->
         <svg class="scene scene-title" viewBox="0 0 900 620" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrated hackathon workspace at dusk">
           <use href="#dz-scene-art"/>
         </svg>
@@ -52,9 +50,9 @@
       <div class="hud-team">
         <span class="hud-teamname" id="hud-teamname">Team</span>
         <ul class="crew" id="crew">
-          <li class="crew-member" data-member="you"><span class="crew-dot you"></span>You · lead</li>
-          <li class="crew-member" data-member="ira"><span class="crew-dot ira"></span>Ira · backend</li>
-          <li class="crew-member" data-member="neil"><span class="crew-dot neil"></span>Neil · design</li>
+          <li class="crew-member" data-member="you"><span class="crew-dot you"></span>You - lead</li>
+          <li class="crew-member" data-member="ira"><span class="crew-dot ira"></span>Ira - backend</li>
+          <li class="crew-member" data-member="neil"><span class="crew-dot neil"></span>Neil - design</li>
         </ul>
       </div>
       <div class="hud-clock" aria-live="off">
@@ -93,6 +91,7 @@
         <svg class="scene scene-game" viewBox="0 0 900 620" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrated hackathon workspace, changing with the night">
           <use href="#dz-scene-art"/>
         </svg>
+        <div class="bubble-layer" id="bubble-layer" aria-hidden="true"></div>
       </div>
 
       <article class="event-card">
@@ -101,14 +100,26 @@
         <p class="event-speaker" id="event-speaker">You (team lead)</p>
         <p class="event-prompt" id="event-prompt"></p>
         <p class="event-report" id="event-report" hidden></p>
+        <p class="team-reaction" id="team-reaction" hidden></p>
         <div class="choices" id="choices"></div>
-        <p class="keyhint" id="keyhint">Press 1–4 to choose · P pause · M sound · R restart</p>
+        <p class="keyhint" id="keyhint">1-4 choose - D debugger - P pause - M sound - R restart</p>
       </article>
     </div>
 
     <footer class="gamefoot">
       <button id="btn-pause" class="btn btn-ghost" type="button">Pause</button>
     </footer>
+  </section>
+
+  <!-- ======================= FINALE SCREEN ======================= -->
+  <section id="screen-finale" class="screen" aria-label="Final demo">
+    <div class="finale-wrap">
+      <p class="kicker">Zero hour - the judges are watching</p>
+      <h2 class="finale-title" id="finale-stage">The demo</h2>
+      <div class="fp-shell" id="finale-preview" hidden></div>
+      <p class="finale-note" id="finale-note"></p>
+      <div class="finale-actions" id="finale-actions"></div>
+    </div>
   </section>
 
   <!-- ======================= END SCREEN ======================= -->
@@ -126,12 +137,18 @@
           <p class="final-line" id="final-team"></p>
         </div>
         <div class="end-col">
-          <h3>Decision ledger</h3>
-          <ol class="ledger" id="ledger"></ol>
+          <h3>Why this ending</h3>
+          <ul class="why-explain" id="why-explain"></ul>
+          <h3>Three decisions that shaped the night</h3>
+          <ol class="top-decisions" id="top-decisions"></ol>
         </div>
       </div>
+      <h3 class="ach-head">Night timeline</h3>
+      <ol class="timeline" id="timeline"></ol>
       <h3 class="ach-head">Achievements</h3>
       <ul class="achievements" id="achievements"></ul>
+      <h3 class="ach-head">What this teaches</h3>
+      <ul class="teaches" id="teaches"></ul>
       <div class="end-actions">
         <button id="btn-replay" class="btn btn-primary" type="button">Run It Again</button>
         <button id="btn-title" class="btn btn-ghost" type="button">Title Screen</button>
@@ -140,21 +157,25 @@
   </section>
 </div>
 
+<!-- ======================= MINI-GAME OVERLAY ROOT ======================= -->
+<div id="minigame-root" hidden></div>
+
 <!-- ======================= MODALS ======================= -->
 <div class="modal" id="modal-howto" hidden role="dialog" aria-modal="true" aria-labelledby="howto-title">
   <div class="modal-card">
     <h2 id="howto-title">How to Play</h2>
     <p><strong>DEADLINE ZERO</strong> covers the final six hours of a hackathon, 18:00 to midnight.
-      Each decision advances the clock — read at your own pace, the timer waits for you.</p>
+      Each decision advances the clock - read at your own pace, the timer waits for you.</p>
     <ul class="howto-list">
       <li><strong>Build</strong> is how much of the pitch actually exists. The dotted marker on the Build bar is your scope target; reach it to contend.</li>
       <li><strong>Reliability</strong> is whether the demo survives strangers clicking things. Under 40, the stage eats you.</li>
-      <li><strong>Energy</strong> is the team's battery. Hit zero and someone collapses — that costs almost an hour of the night.</li>
+      <li><strong>Energy</strong> is the team's battery. Hit zero and someone collapses - that costs almost an hour of the night.</li>
       <li><strong>Morale</strong> keeps output fast and merges polite. Grind it down and the code gets sloppy.</li>
       <li>Teammates accumulate <strong>fatigue</strong> when you lean on them; tired hands ship tired bugs later.</li>
-      <li>Choices have delayed consequences: bugs you bury and merges you force resurface at rehearsal and on stage.</li>
+      <li>During <strong>The Mystery Bug</strong> you can open a mini code editor (press <kbd>D</kbd>) and fix the checkout bug yourself. The fix you choose changes the night.</li>
+      <li>Choices have delayed consequences: bugs you bury and merges you force resurface at rehearsal and in the final demo before the judges.</li>
     </ul>
-    <p class="howto-keys">Keys: <kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>Enter</kbd> confirm · <kbd>P</kbd> pause · <kbd>M</kbd> sound · <kbd>R</kbd> restart</p>
+    <p class="howto-keys">Keys: <kbd>1</kbd>-<kbd>4</kbd> choose - <kbd>D</kbd> debugger - <kbd>Enter</kbd> confirm - <kbd>P</kbd> pause - <kbd>M</kbd> sound - <kbd>R</kbd> restart</p>
     <button id="btn-close-howto" class="btn btn-primary" type="button">Got It</button>
   </div>
 </div>
@@ -193,12 +214,28 @@
       </linearGradient>
       <rect width="900" height="620" fill="#10192B"/>
       <rect class="art-sky" width="900" height="620" fill="url(#skyG)"/>
+      <!-- stars (fade in as the night advances) -->
+      <g class="art-stars" opacity="0" fill="#F2E9D8">
+        <circle cx="90" cy="60" r="2"/><circle cx="180" cy="40" r="1.6"/><circle cx="260" cy="90" r="2"/>
+        <circle cx="420" cy="50" r="1.4"/><circle cx="520" cy="70" r="2"/><circle cx="640" cy="45" r="1.6"/>
+        <circle cx="760" cy="80" r="2"/><circle cx="840" cy="55" r="1.4"/><circle cx="340" cy="120" r="1.3"/>
+        <circle cx="700" cy="130" r="1.3"/>
+      </g>
       <!-- sun -->
       <circle class="art-sun" cx="690" cy="300" r="46" fill="#E8A13C" opacity=".9"/>
       <!-- skyline -->
       <path class="art-skyline" fill="#0C1322" opacity=".9" d="M0 330h60v-60h34v-40h50l10-28 12 28h44v70h40v-96h56v96h48v-52h44v52h58v-84h36l8-20 8 20h44v84h50v-60h46v60h60v-38h40v38h62V620H0z"/>
       <!-- window frame -->
       <rect x="18" y="18" width="864" height="584" fill="none" stroke="#0B111E" stroke-width="36"/>
+      <!-- danger badges (revealed by scene presenter) -->
+      <g class="scene-badge" data-badge="rel" transform="translate(430 44)">
+        <rect x="-96" y="-18" width="192" height="36" rx="18" fill="#D96A5B"/>
+        <text x="0" y="6" text-anchor="middle" font-family="monospace" font-size="17" fill="#0E1626">! reliability shaky</text>
+      </g>
+      <g class="scene-badge" data-badge="energy" transform="translate(430 92)">
+        <rect x="-90" y="-18" width="180" height="36" rx="18" fill="#E8A13C"/>
+        <text x="0" y="6" text-anchor="middle" font-family="monospace" font-size="17" fill="#0E1626">! team running dry</text>
+      </g>
       <!-- room floor -->
       <rect y="470" width="900" height="150" fill="#0E1626"/>
       <rect y="470" width="900" height="8" fill="#1B2A44"/>
@@ -222,36 +259,51 @@
       <g class="laptop" transform="translate(150 352)">
         <rect x="0" y="0" width="120" height="74" rx="8" fill="#0B111E"/>
         <rect class="lt-screen" x="6" y="6" width="108" height="62" rx="4" fill="#3E8E8B"/>
+        <g class="lt-lines" stroke="#0E1626" stroke-width="3" opacity=".5">
+          <line x1="16" y1="18" x2="100" y2="18"/><line x1="16" y1="30" x2="86" y2="30"/><line x1="16" y1="42" x2="72" y2="42"/>
+        </g>
         <rect x="14" y="72" width="92" height="10" rx="4" fill="#22334F"/>
       </g>
       <g class="laptop" transform="translate(390 348)">
         <rect x="0" y="0" width="120" height="74" rx="8" fill="#0B111E"/>
         <rect class="lt-screen" x="6" y="6" width="108" height="62" rx="4" fill="#E8A13C"/>
+        <g class="lt-lines" stroke="#0E1626" stroke-width="3" opacity=".5">
+          <line x1="16" y1="18" x2="96" y2="18"/><line x1="16" y1="30" x2="80" y2="30"/><line x1="16" y1="42" x2="64" y2="42"/>
+        </g>
         <rect x="14" y="72" width="92" height="10" rx="4" fill="#22334F"/>
       </g>
       <g class="laptop" transform="translate(630 352)">
         <rect x="0" y="0" width="120" height="74" rx="8" fill="#0B111E"/>
         <rect class="lt-screen" x="6" y="6" width="108" height="62" rx="4" fill="#3E8E8B"/>
+        <g class="lt-lines" stroke="#0E1626" stroke-width="3" opacity=".5">
+          <line x1="16" y1="18" x2="92" y2="18"/><line x1="16" y1="30" x2="76" y2="30"/><line x1="16" y1="42" x2="60" y2="42"/>
+        </g>
         <rect x="14" y="72" width="92" height="10" rx="4" fill="#22334F"/>
       </g>
       <!-- characters -->
       <g class="char char-you" transform="translate(180 262)">
         <path d="M30 120c-26 0-40 16-40 44v10h96v-6c0-30-16-48-42-48z" fill="#3E8E8B"/>
+        <rect class="char-arm" x="8" y="112" width="42" height="12" rx="6" fill="#2C6B69"/>
         <rect class="char-head" x="34" y="52" width="52" height="52" rx="16" fill="#F2E9D8"/>
         <path d="M34 66c0-22 52-22 52 0v-6c0-16-52-16-52 0z" fill="#22334F"/>
         <rect class="char-eyes" x="48" y="80" width="6" height="6" rx="3" fill="#0E1626"/><rect class="char-eyes" x="68" y="80" width="6" height="6" rx="3" fill="#0E1626"/>
+        <g class="char-lids"><rect x="46" y="78" width="10" height="9" rx="2" fill="#F2E9D8"/><rect x="66" y="78" width="10" height="9" rx="2" fill="#F2E9D8"/></g>
       </g>
       <g class="char char-ira" transform="translate(410 258)">
         <path d="M30 124c-26 0-40 16-40 44v10h96v-6c0-30-16-48-42-48z" fill="#E8A13C"/>
+        <rect class="char-arm" x="8" y="116" width="42" height="12" rx="6" fill="#B77A2E"/>
         <rect class="char-head" x="34" y="56" width="52" height="52" rx="16" fill="#8A5A2B"/>
         <path d="M34 70c0-24 52-24 52 0v-8c0-18-52-18-52 0z" fill="#152238"/>
         <rect class="char-eyes" x="48" y="84" width="6" height="6" rx="3" fill="#0E1626"/><rect class="char-eyes" x="68" y="84" width="6" height="6" rx="3" fill="#0E1626"/>
+        <g class="char-lids"><rect x="46" y="82" width="10" height="9" rx="2" fill="#8A5A2B"/><rect x="66" y="82" width="10" height="9" rx="2" fill="#8A5A2B"/></g>
       </g>
       <g class="char char-neil" transform="translate(640 264)">
         <path d="M30 118c-26 0-40 16-40 44v10h96v-6c0-30-16-48-42-48z" fill="#F2E9D8"/>
+        <rect class="char-arm" x="8" y="110" width="42" height="12" rx="6" fill="#C9BFA9"/>
         <rect class="char-head" x="34" y="50" width="52" height="52" rx="16" fill="#B08968"/>
         <path d="M34 64c0-22 52-22 52 0v-6c0-16-52-16-52 0z" fill="#5C4033"/>
         <rect class="char-eyes" x="48" y="78" width="6" height="6" rx="3" fill="#0E1626"/><rect class="char-eyes" x="68" y="78" width="6" height="6" rx="3" fill="#0E1626"/>
+        <g class="char-lids"><rect x="46" y="76" width="10" height="9" rx="2" fill="#B08968"/><rect x="66" y="76" width="10" height="9" rx="2" fill="#B08968"/></g>
       </g>
       <!-- plant + coffee -->
       <g transform="translate(60 380)"><rect x="0" y="30" width="34" height="42" rx="6" fill="#8A5A2B"/><path d="M17 30C4 18 2 4 17-8 32 4 30 18 17 30zM2 26C-10 20-12 8-4 0M32 26c12-6 14-18 6-26" stroke="#3E8E8B" stroke-width="6" fill="#3E8E8B"/></g>
@@ -265,6 +317,9 @@
 
 <script src="scenarios.js"></script>
 <script src="engine.js"></script>
+<script src="scene.js"></script>
+<script src="minigame.js"></script>
+<script src="finale.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,11 +1,13 @@
-/* DEADLINE ZERO — interface glue: rendering, input, audio, persistence. */
+/* DEADLINE ZERO - interface glue: rendering, input, audio, persistence. */
 (function () {
   'use strict';
   var E = window.Engine, SC = window.SCENARIOS;
+  var Scene = window.Scene, Minigame = window.Minigame, Finale = window.Finale;
   var $ = function (id) { return document.getElementById(id); };
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var state = { run: null, screen: 'title', locked: false, gen: 0, paused: false };
+  window.DZ = { overlay: false };
+  var state = { run: null, screen: 'title', locked: false, gen: 0, paused: false, announced: {} };
   var sound = { ctx: null, enabled: localStorage.getItem('dz.sound') === 'on' };
 
   /* ---------------- audio (tiny Web Audio synth, no files) ---------------- */
@@ -35,15 +37,18 @@
   /* ---------------- screens ---------------- */
   function show(name) {
     state.screen = name;
-    ['title', 'game', 'end'].forEach(function (n) {
-      $('screen-' + n).classList.toggle('is-active', n === name);
+    ['title', 'game', 'finale', 'end'].forEach(function (n) {
+      var el = $('screen-' + n);
+      if (el) el.classList.toggle('is-active', n === name);
     });
+    Scene.clearBubbles();
+    if (name === 'title') Scene.reset();
     window.scrollTo({ top: 0 });
   }
 
   /* ---------------- safe text helpers ---------------- */
-  function text(el, str) { el.textContent = str == null ? '' : String(str); }
-  function fill(el, html) { el.replaceChildren(); el.insertAdjacentHTML('beforeend', html); }
+  function text(el, str) { if (el) el.textContent = str == null ? '' : String(str); }
+  function fill(el, html) { if (!el) return; el.replaceChildren(); el.insertAdjacentHTML('beforeend', html); }
 
   /* ---------------- typewriter (skippable, motion-aware) ---------------- */
   var typeState = { token: 0, timer: 0 };
@@ -69,12 +74,18 @@
   }
   function skipTyping() {
     var p = $('event-prompt');
-    if (p.querySelector('.type-cursor')) {
-      state.gen++; clearTimeout(typeState.timer);
-      var ev = E.currentEvent(state.run);
-      text(p, ev ? ev.prompt : '');
-      p.querySelector('.type-cursor') && p.querySelector('.type-cursor').remove();
-    }
+    if (!p || !p.querySelector('.type-cursor')) return;
+    state.gen++; clearTimeout(typeState.timer);
+    var ev = E.currentEvent(state.run);
+    text(p, ev ? ev.prompt : '');
+    var c = p.querySelector('.type-cursor'); if (c) c.remove();
+  }
+
+  /* ---------------- announcements (threshold crossings only) ---------------- */
+  function announce(kind, msg) {
+    if (state.announced[kind]) return;
+    state.announced[kind] = true;
+    text($('sr-status'), msg);
   }
 
   /* ---------------- rendering ---------------- */
@@ -82,41 +93,32 @@
     text($('hud-teamname'), run.teamName);
     var pct = Math.max(0, Math.min(1, run.timeLeft / E.TIME_TOTAL));
     var ring = $('clock-fill');
-    ring.style.strokeDashoffset = String(188.5 * (1 - pct));
-    ring.classList.toggle('is-low', run.timeLeft <= 60);
+    if (ring) {
+      ring.style.strokeDashoffset = String(188.5 * (1 - pct));
+      ring.classList.toggle('is-low', run.timeLeft <= 60);
+    }
     var label = E.labelForTime(run.timeLeft);
     text($('clock-time'), label);
     var left = $('clock-left');
     text(left, E.minutesLeftLabel(run.timeLeft) + ' left');
-    left.classList.toggle('is-low', run.timeLeft <= 60);
+    if (left) left.classList.toggle('is-low', run.timeLeft <= 60);
 
     [['build', run.build], ['rel', run.rel], ['energy', run.energy], ['morale', run.morale]].forEach(function (pair) {
       var k = pair[0], v = pair[1];
       text($('res-' + k + '-v'), String(v));
       var bar = $('res-' + k + '-bar');
+      if (!bar) return;
       bar.style.width = v + '%';
       bar.classList.toggle('is-danger', (k === 'rel' || k === 'energy' || k === 'morale') && v < 35);
+      var res = bar.closest('.res');
+      if (res) res.classList.toggle('is-danger', (k === 'rel' || k === 'energy' || k === 'morale') && v < 35);
     });
-    $('target-marker-build').style.left = run.targetBuild + '%';
-
-    document.querySelectorAll('.crew-member').forEach(function (li) {
-      li.classList.toggle('is-tired', run.fatigue[li.dataset.member] >= 2);
-    });
-
-    /* scene life */
-    var scenes = document.querySelectorAll('.scene');
-    var elapsedFrac = Math.min(1, Math.max(0, (E.TIME_TOTAL - run.timeLeft) / E.TIME_TOTAL));
-    scenes.forEach(function (s) {
-      var art = s.querySelector('.art-night');
-      if (art) art.style.opacity = String(.15 + elapsedFrac * .6);
-      s.classList.toggle('is-late', elapsedFrac > .8);
-      s.classList.toggle('is-low-energy', run.energy < 30);
-      s.classList.toggle('is-low-rel', run.rel < 40);
-      var neil = s.querySelector('.char-neil');
-      if (neil) neil.classList.toggle('is-tired', run.fatigue.neil >= 2);
-    });
-    var relColor = run.rel >= 70 ? '#3E8E8B' : (run.rel >= 45 ? '#E8A13C' : '#D96A5B');
-    document.querySelectorAll('.lt-screen').forEach(function (r) { r.style.fill = relColor; });
+    var marker = $('target-marker-build');
+    if (marker) marker.style.left = run.targetBuild + '%';
+    if (run.rel < 40) announce('rel', 'Warning: reliability is in the danger zone.');
+    if (run.energy <= 25) announce('energy', 'Warning: the team is running out of energy.');
+    if (run.timeLeft <= 60) announce('time', 'Warning: under one hour left.');
+    Scene.sync(run);
 
     var hh = $('hand-h'), mm = $('hand-m');
     var mins = (Number(label.slice(0, 2)) * 60 + Number(label.slice(3)));
@@ -128,7 +130,7 @@
 
   function costChips(cost) {
     var out = [];
-    if (cost.time) out.push(['time', '−' + cost.time + ' min']);
+    if (cost.time) out.push(['time', '-' + cost.time + ' min']);
     if (cost.build) out.push([cost.build > 0 ? 'up' : 'down', 'Build ' + (cost.build > 0 ? '+' : '') + cost.build]);
     if (cost.rel) out.push([cost.rel > 0 ? 'up' : 'down', 'Reliability ' + (cost.rel > 0 ? '+' : '') + cost.rel]);
     if (cost.energy) out.push([cost.energy > 0 ? 'up' : 'down', 'Energy ' + (cost.energy > 0 ? '+' : '') + cost.energy]);
@@ -143,9 +145,57 @@
     });
   }
 
+  /* ---------------- team reactions (per event + choice) ---------------- */
+  var SPEAKER = { bug: 'ira', arch: 'ira', dinner: 'neil', slump: 'neil', creep: 'ira',
+    mentor: 'you', advice: 'you', scope: 'you', script: 'you', final: 'you', submit: 'you',
+    integration: 'ira', rehearsal: 'you' };
+  var REACT = {
+    scope: ['Lean it is. One flow, done properly.', 'Two features. Bold, expensive.', 'Realtime everything. The repo will remember this.'],
+    arch: ['Contract first. Future us says thanks.', 'Everyone codes now; everyone merges later.', 'Pairing costs an hour and saves three.'],
+    dinner: ['Pizza line, then keyboards.', 'Snacks at the desk. Fine. Fine!', 'No food. The stomach has logged a complaint.'],
+    bug: ['Root cause. It costs tonight and pays at midnight.', 'Swallowed. Nothing to see here. Nothing at all.', 'A cage of tests around it. Contained.'],
+    mentor: ['Expert eyes for fifteen minutes.', 'Heads-down. The deadline outranks the mentor.'],
+    advice: ['Cut a feature. Judges remember one thing.', 'Rehearse like the demo is the product.'],
+    slump: ['Playlist on, tasks swapped, stand-up done.', 'Push harder. The room goes quiet and grey.', 'Neil walks; you take his ticket.'],
+    creep: ['Realtime presence, forty minutes, touches everything.', 'Core protected. The shiny thing dies unnamed.', 'A trade: something old dies for something new.'],
+    integration: ['Full stop. Everyone merges, carefully, together.', 'Force-push. Pray to the demo gods.'],
+    script: ['Tight script, fallback story, ninety seconds.', 'Wing it. The code will speak. Probably.'],
+    rehearsal: ['Full journey, end to end.', 'Landing page smoke test. Hope engaged.'],
+    final: ['Polish hour. It will sparkle.', 'Hardening hour. Warnings die tonight.', 'Lock early. The team breathes.'],
+    submit: ['Push. Ship. Breathe.']
+  };
+  function reactionFor(evId, idx) {
+    var list = REACT[evId];
+    if (list && list[idx]) return list[idx];
+    return null;
+  }
+
+  function emitDeltas(prev, next) {
+    [['build', 'Build'], ['rel', 'Reliability'], ['energy', 'Energy'], ['morale', 'Morale']].forEach(function (p) {
+      var d = next[p[0]] - prev[p[0]];
+      if (!d) return;
+      var host = document.querySelector('.res[data-res="' + p[0] + '"]');
+      if (!host) return;
+      host.appendChild(chip((d > 0 ? '+' : '') + d + ' ' + p[1], d > 0 ? 'up' : 'down'));
+    });
+    var dt = next.timeLeft - prev.timeLeft;
+    if (dt) {
+      var clockHost = document.querySelector('.hud-clock');
+      if (clockHost) clockHost.appendChild(chip(dt + ' min', 'time'));
+    }
+  }
+  function chip(label, cls) {
+    var el = document.createElement('span');
+    el.className = 'float-delta ' + cls;
+    el.textContent = label;
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, reduceMotion ? 900 : 1500);
+    return el;
+  }
+
   function renderEvent(run) {
     var ev = E.currentEvent(run);
     if (!ev) return;
+    var evId = E.currentEventId(run);
     text($('event-stage'), ev.stage);
     text($('event-title'), ev.title);
     text($('event-speaker'), ev.speaker);
@@ -157,18 +207,34 @@
       var toneCls = /crash|tombstone|vanish|typo|stomach|fell asleep/.test(report.text) ? 'is-bad' : 'is-good';
       repEl.className = 'event-report ' + toneCls;
       text(repEl, report.text);
+      Scene.bubble(SPEAKER[evId] || 'you', report.text.slice(0, 90));
     } else { repEl.hidden = true; }
+    var reactEl = $('team-reaction');
+    if (reactEl) reactEl.hidden = true;
 
     run.entryReport = null;
 
     var box = $('choices');
     box.replaceChildren();
+    if (evId === 'bug') {
+      var dbg = document.createElement('button');
+      dbg.type = 'button'; dbg.className = 'choice choice-debug';
+      dbg.dataset.key = 'D';
+      fill(dbg, 'Open the code editor - debug it yourself.' +
+        '<span class="choice-hint">Mini-game &middot; optional &middot; your fix, your consequences</span>');
+      dbg.addEventListener('click', function () {
+        if (state.locked || state.paused) return;
+        sfx.click();
+        Minigame.open(state.run, function (outcome) { resolveMinigame(outcome); });
+      });
+      box.appendChild(dbg);
+    }
     E.choicesFor(run).forEach(function (c) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'choice';
       b.dataset.key = String(c.index + 1);
       fill(b, escapeHtml(c.label) +
-        '<span class="choice-hint">' + escapeHtml(c.hint) + ' · ' + costChips(c.cost) + '</span>');
+        '<span class="choice-hint">' + escapeHtml(c.hint) + ' &middot; ' + costChips(c.cost) + '</span>');
       b.addEventListener('click', function () { choose(c.index); });
       box.appendChild(b);
     });
@@ -179,6 +245,7 @@
     [['build', 'build'], ['rel', 'rel'], ['energy', 'energy'], ['morale', 'morale']].forEach(function (p) {
       if (prev[p[0]] !== next[p[0]]) {
         var bar = $('res-' + p[1] + '-bar');
+        if (!bar) return;
         bar.classList.remove('res-flash'); void bar.offsetWidth; bar.classList.add('res-flash');
       }
     });
@@ -189,72 +256,129 @@
     var name = $('team-name').value.trim();
     state.run = E.newRun(name);
     state.paused = false;
+    state.announced = {};
     sfx.click();
     show('game');
     renderHUD(state.run);
     state.locked = true;
     renderEvent(state.run);
-    state.locked = false; /* choices stay clickable while text types out */
+    state.locked = false;
   }
 
-  function choose(index) {
-    if (state.locked || state.paused || !state.run || state.run.ended) return;
-    state.gen++; /* cancel any in-flight typewriter */
-    var prev = { build: state.run.build, rel: state.run.rel, energy: state.run.energy, morale: state.run.morale };
-    state.locked = true;
-    var wasLow = state.run.rel < 40 || state.run.energy < 25;
-    E.step(state.run, index);
-    sfx.click();
-    var bad = state.run.entryReport && /crash|tombstone|vanish|typo|fell asleep/.test(state.run.entryReport.text);
-    if (bad) sfx.bad(); else sfx.tick();
-    flashResources(prev, state.run);
-    renderHUD(state.run);
+  function afterStepCommon(prev, run, evId, idx) {
+    emitDeltas(prev, run);
+    flashResources(prev, run);
+    renderHUD(run);
+    var line = reactionFor(evId, idx);
+    var reactEl = $('team-reaction');
+    if (line && reactEl) {
+      reactEl.hidden = false;
+      reactEl.className = 'team-reaction';
+      text(reactEl, line);
+    }
+    Scene.bubble(SPEAKER[evId] || 'you', line || '');
+  }
 
-    if (state.run.ended) { setTimeout(finish, bad ? 900 : 500); return; }
-
+  function advance() {
+    if (state.run.finale.started) {
+      setTimeout(function () {
+        show('finale');
+        Finale.start(state.run, finish);
+      }, reduceMotion ? 0 : 500);
+      return;
+    }
+    if (state.run.ended) {
+      setTimeout(finish, 600);
+      return;
+    }
     setTimeout(function () {
       renderEvent(state.run);
       state.locked = false;
     }, reduceMotion ? 0 : 420);
   }
 
+  function choose(index) {
+    if (state.locked || state.paused || window.DZ.overlay || !state.run || state.run.ended || state.run.finale.started) return;
+    state.gen++;
+    var prev = { build: state.run.build, rel: state.run.rel, energy: state.run.energy, morale: state.run.morale, timeLeft: state.run.timeLeft };
+    var evId = E.currentEventId(state.run);
+    state.locked = true;
+    E.step(state.run, index);
+    sfx.click();
+    var bad = state.run.entryReport && /crash|tombstone|vanish|typo|fell asleep/.test(state.run.entryReport.text);
+    if (bad) sfx.bad(); else sfx.tick();
+    afterStepCommon(prev, state.run, evId, index);
+    advance();
+  }
+
+  function resolveMinigame(outcome) {
+    if (state.locked || state.paused || !outcome) return;
+    var prev = { build: state.run.build, rel: state.run.rel, energy: state.run.energy, morale: state.run.morale, timeLeft: state.run.timeLeft };
+    state.locked = true;
+    E.applyMinigameOutcome(state.run, outcome);
+    var good = outcome === 'fixed' || outcome === 'wrongThenFixed' || outcome === 'contained';
+    if (good) sfx.good(); else sfx.bad();
+    afterStepCommon(prev, state.run, 'bug', 0);
+    advance();
+  }
+
+  /* ---------------- results report ---------------- */
   function finish() {
     var run = state.run;
-    var end = E.ENDINGS[run.ending] || E.ENDINGS.justship;
+    var rep = E.report(run);
     sfx.sting();
-    if (end.grade === 'A' || end.grade === 'B+') sfx.good();
-    text($('end-grade'), 'Grade ' + end.grade + ' · ' + E.labelForTime(run.timeLeft) + ' submission');
-    text($('end-title'), end.title);
-    text($('end-verdict'), end.verdict);
+    if (rep.grade === 'A' || rep.grade === 'B+') sfx.good();
+    text($('end-grade'), 'Grade ' + rep.grade + ' - ' + E.labelForTime(run.timeLeft) + ' submission');
+    text($('end-title'), rep.title);
+    text($('end-verdict'), rep.verdict);
 
     fill($('final-stats'),
       '<li><span>Build vs target</span><span>' + run.build + ' / ' + run.targetBuild + '</span></li>' +
       '<li><span>Reliability</span><span>' + run.rel + '</span></li>' +
       '<li><span>Energy</span><span>' + run.energy + '</span></li>' +
       '<li><span>Morale</span><span>' + run.morale + '</span></li>' +
-      '<li><span>Time to spare</span><span>' + Math.max(0, run.timeLeft) + ' min</span></li>');
+      '<li><span>' + (run.timeLeft < 0 ? 'Time over deadline' : 'Time to spare') + '</span><span>' +
+      Math.abs(run.timeLeft) + ' min</span></li>');
 
     text($('final-time'), 'Time remaining at push: ' + E.minutesLeftLabel(run.timeLeft) +
-      (run.timeLeft < 0 ? ' (submission was late — the form had closed)' : ''));
+      (run.timeLeft < 0 ? ' (submission was late - the form had closed)' : ''));
 
     var crew = ['you', 'ira', 'neil'].map(function (m) {
       return m + ' fatigue ' + run.fatigue[m] + (run.fatigue[m] >= 2 ? ' (running on fumes)' : '');
-    }).join(' · ');
+    }).join(' - ');
     text($('final-team'), crew);
 
-    fill($('ledger'), run.ledger.map(function (l) {
-      return '<li><b>' + escapeHtml(l.stage + ' — ' + l.title) + ':</b> ' +
-        escapeHtml(l.note) + '</li>';
+    fill($('timeline'), rep.timeline.map(function (t) {
+      return '<li class="tl-node"><span class="tl-clock">' + escapeHtml(t.clock) + '</span>' +
+        '<span class="tl-note"><b>' + escapeHtml(t.stage) + '.</b> ' + escapeHtml(t.note) + '</span></li>';
+    }).join(''));
+
+    fill($('top-decisions'), rep.topDecisions.map(function (d) {
+      return '<li><b>' + escapeHtml(d.clock) + '</b> - ' + escapeHtml(d.note) +
+        ' <span class="tl-min">(' + d.minutes + ' min)</span></li>';
+    }).join(''));
+
+    fill($('why-explain'), rep.causes.map(function (c) {
+      return '<li>' + escapeHtml(c.text) + '</li>';
+    }).join(''));
+
+    fill($('teaches'), rep.lessons.map(function (l) {
+      return '<li>' + escapeHtml(l) + '</li>';
     }).join(''));
 
     var achs = run.achievements || [];
     fill($('achievements'), achs.length
       ? achs.map(function (a) { return '<li>' + escapeHtml(a) + '</li>'; }).join('')
-      : '<li>None this run — the night keeps its own ledger.</li>');
+      : '<li>None this run - the night keeps its own ledger.</li>');
 
     var best = localStorage.getItem('dz.best');
-    if (!best || end.grade < best) localStorage.setItem('dz.best', end.grade);
+    if (!best || endGradeValue(rep.grade) < endGradeValue(best)) localStorage.setItem('dz.best', rep.grade);
     show('end');
+  }
+  function endGradeValue(g) {
+    var order = ['A', 'B+', 'B-', 'C', 'C-', 'D', 'F'];
+    var i = order.indexOf(g);
+    return i < 0 ? order.length : i;
   }
 
   /* ---------------- pause / modals ---------------- */
@@ -317,10 +441,10 @@
     if (best) { el.hidden = false; text(el, 'Best run so far: grade ' + best); }
   }
 
-  /* click on the prompt area completes typing instantly */
   $('event-prompt').addEventListener('click', skipTyping);
 
   document.addEventListener('keydown', function (e) {
+    if (window.DZ.overlay) return;                 // mini-game owns the keyboard
     if (e.key === 'Escape') {
       ['modal-howto', 'modal-confirm'].forEach(closeModal);
       if (state.paused) setPaused(false);
@@ -330,6 +454,7 @@
       if (e.key === 'Enter' && $('modal-howto').hidden) startRun();
       return;
     }
+    if (state.screen === 'finale') return;        // finale binds its own Enter
     if (state.screen === 'end') {
       if (e.key === 'Enter') startRun();
       return;
@@ -338,8 +463,15 @@
     if (k === 'p') { setPaused(!state.paused); return; }
     if (k === 'm') { $('btn-sound').click(); return; }
     if (k === 'r') { restartFromKey(); return; }
-    if (k >= '1' && k <= '4' && state.paused === false && $('modal-confirm').hidden && $('modal-howto').hidden) {
-      var btns = document.querySelectorAll('#choices .choice');
+    if (k === 'd') {
+      if (E.currentEventId(state.run) === 'bug') {
+        var btn = document.querySelector('#choices .choice-debug');
+        if (btn) btn.click();
+      }
+      return;
+    }
+    if (k >= '1' && k <= '4' && state.paused === false && $('modal-confirm').hidden && $('modal-howto').hidden && !state.locked) {
+      var btns = document.querySelectorAll('#choices .choice:not(.choice-debug)');
       var btn = btns[Number(k) - 1];
       if (btn) btn.click();
     }
