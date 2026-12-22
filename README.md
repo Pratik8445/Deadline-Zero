@@ -10,8 +10,24 @@ Built solo with vanilla HTML, CSS and JavaScript - no frameworks, no build step,
 
 </div>
 
+
 ---
 
+## Screenshots
+
+| Title screen | Gameplay — Hour Five |
+|:---:|:---:|
+| ![Title screen](qa-screenshots/ss-title.png) | ![Gameplay with living scene and warning badge](qa-screenshots/ss-gameplay.png) |
+
+| Zero Hour — judges watching | The final decision |
+|:---:|:---:|
+| ![Zero Hour finale screen](qa-screenshots/ss-zero-hour.png) | ![Final decision screen](qa-screenshots/ss-decision.png) |
+
+| Results — night timeline and achievements |
+|:---:|
+| ![Results screen with decision timeline](qa-screenshots/ss-results.png) |
+
+---
 ## The problem, made playable
 
 LARPATHON asks for a real daily-life problem turned into a game. DEADLINE ZERO models the last six hours of a hackathon - the part everyone underestimates. The mechanics are the problem:
@@ -98,3 +114,4 @@ See `SUBMISSION.md` for the 90-second demo script, Devpost copy, and the manual 
 ## License
 
 MIT - see `LICENSE`. Original game (c) 2026 Nimda6720 (Semester Survivor Simulator); this rebuild keeps that attribution and adds its changes under the same license.
+
