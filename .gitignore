@@ -6,10 +6,16 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Node (if deps are ever added)
+# Node
 node_modules/
 npm-debug.log*
+
+# Playwright test results
+test-results/
+playwright-report/
 
 # Kiro spec/workspace metadata
 .kiro/
 
+# Temporary diagnostic scripts
+diagnostic.js
