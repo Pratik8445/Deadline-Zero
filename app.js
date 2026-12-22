@@ -115,6 +115,8 @@
     });
     var marker = $('target-marker-build');
     if (marker) marker.style.left = run.targetBuild + '%';
+    var strip = $('hour-fill');
+    if (strip) strip.style.width = (100 * (1 - Math.max(0, Math.min(1, run.timeLeft / E.TIME_TOTAL)))) + '%';
     if (run.rel < 40) announce('rel', 'Warning: reliability is in the danger zone.');
     if (run.energy <= 25) announce('energy', 'Warning: the team is running out of energy.');
     if (run.timeLeft <= 60) announce('time', 'Warning: under one hour left.');
@@ -234,7 +236,8 @@
       b.type = 'button'; b.className = 'choice';
       b.dataset.key = String(c.index + 1);
       fill(b, escapeHtml(c.label) +
-        '<span class="choice-hint">' + escapeHtml(c.hint) + ' &middot; ' + costChips(c.cost) + '</span>');
+        '<span class="choice-hint">' + escapeHtml(c.hint) + ' &middot; ' + costChips(c.cost) +
+        (c.debt ? ' <span class="delta debt">delayed consequence</span>' : '') + '</span>');
       b.addEventListener('click', function () { choose(c.index); });
       box.appendChild(b);
     });
@@ -329,6 +332,11 @@
     sfx.sting();
     if (rep.grade === 'A' || rep.grade === 'B+') sfx.good();
     text($('end-grade'), 'Grade ' + rep.grade + ' - ' + E.labelForTime(run.timeLeft) + ' submission');
+    var stamp = $('end-stamp');
+    if (stamp) {
+      stamp.className = 'end-stamp grade-' + rep.grade.replace('+', 'p').replace('-', 'm');
+      text($('end-stamp-grade'), rep.grade);
+    }
     text($('end-title'), rep.title);
     text($('end-verdict'), rep.verdict);
 
@@ -450,8 +458,11 @@
       if (state.paused) setPaused(false);
       return;
     }
+    var k0 = e.key.toLowerCase();
+    if (k0 === 'm') { $('btn-sound').click(); return; }
     if (state.screen === 'title') {
-      if (e.key === 'Enter' && $('modal-howto').hidden) startRun();
+      if (e.key === 'Enter' && $('modal-howto').hidden &&
+          document.activeElement !== $('team-name')) startRun();
       return;
     }
     if (state.screen === 'finale') return;        // finale binds its own Enter
@@ -461,7 +472,6 @@
     }
     var k = e.key.toLowerCase();
     if (k === 'p') { setPaused(!state.paused); return; }
-    if (k === 'm') { $('btn-sound').click(); return; }
     if (k === 'r') { restartFromKey(); return; }
     if (k === 'd') {
       if (E.currentEventId(state.run) === 'bug') {

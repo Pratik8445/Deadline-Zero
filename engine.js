@@ -59,12 +59,17 @@
     return SC.EVENTS[id] || null;
   }
 
+  /* Choices whose flags create delayed consequences get a visible
+     'delayed consequence' tag in the UI - the core lesson of the game. */
+  var DEBT_FLAGS = ['bugSkipped', 'rush', 'shiny', 'fragile'];
+
   function choicesFor(run) {
     var ev = currentEvent(run);
     if (!ev) return [];
     return ev.choices.map(function (c, i) {
       return { index: i, label: c.label, hint: c.hint,
-               cost: Object.assign({}, c.cost || {}) };
+               cost: Object.assign({}, c.cost || {}),
+               debt: (c.sets || []).some(function (f) { return DEBT_FLAGS.indexOf(f) !== -1; }) };
     });
   }
 

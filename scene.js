@@ -25,6 +25,10 @@
     art.classList.toggle('is-low-rel', run.rel < 40);
     var night = art.querySelector('.art-night');
     if (night) night.style.opacity = String(.15 + elapsedFrac * .6);
+    var sunEl = art.querySelector('.art-sun');
+    if (sunEl) { sunEl.style.transform = 'translateY(' + Math.round(elapsedFrac * 160) + 'px)'; sunEl.style.opacity = String(Math.max(0, .9 - elapsedFrac * .9)); }
+    var moonEl = art.querySelector('.art-moon');
+    if (moonEl) { moonEl.style.opacity = String(Math.min(.95, elapsedFrac * 1.4)); moonEl.style.transform = 'translateY(' + Math.round(-60 + elapsedFrac * 70) + 'px)'; }
     var stars = art.querySelector('.art-stars');
     if (stars) stars.style.opacity = String(Math.min(1, elapsedFrac * 1.2));
     art.querySelectorAll('.scene-badge[data-badge="rel"]').forEach(function (b) {
@@ -64,6 +68,10 @@
     ['you', 'ira', 'neil'].forEach(function (w) { art.setAttribute('data-mood-' + w, 'focused'); });
     art.classList.remove('is-late', 'is-low-energy', 'is-low-rel');
     var night = art.querySelector('.art-night'); if (night) night.style.opacity = '0';
+    var sunEl = art.querySelector('.art-sun');
+    if (sunEl) { sunEl.style.transform = 'translateY(' + Math.round(elapsedFrac * 160) + 'px)'; sunEl.style.opacity = String(Math.max(0, .9 - elapsedFrac * .9)); }
+    var moonEl = art.querySelector('.art-moon');
+    if (moonEl) { moonEl.style.opacity = String(Math.min(.95, elapsedFrac * 1.4)); moonEl.style.transform = 'translateY(' + Math.round(-60 + elapsedFrac * 70) + 'px)'; }
     var stars = art.querySelector('.art-stars'); if (stars) stars.style.opacity = '0';
     art.querySelectorAll('.scene-badge').forEach(function (b) { b.classList.remove('is-on'); });
   }

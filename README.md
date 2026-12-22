@@ -16,11 +16,11 @@ Built solo with vanilla HTML, CSS and JavaScript - no frameworks, no build step,
 
 LARPATHON asks for a real daily-life problem turned into a game. DEADLINE ZERO models the last six hours of a hackathon - the part everyone underestimates. The mechanics are the problem:
 
-- **The clock only moves when you decide.** Every choice spends minutes; hesitation is a strategy, not a free action.
+- **The clock only moves when you decide.** Every choice spends minutes; hesitation is a strategy, not a free action. A HUD hour strip (18:00 to 00:00) shows the night burning down alongside the clock ring.
 - **Build vs. target.** Your pitch sets a scope target, shown as the dotted marker on the Build bar. Falling short of the promise you made at 18:00 is its own ending.
 - **Reliability is a long game.** Bury a bug under a `try/catch` and it resurfaces at rehearsal, with interest - or crashes the demo in front of judges.
 - **Fatigue is tracked per teammate.** Pushing Ira and Neil through the 9 PM slump makes merges messy and ships typos into the hot path.
-- **You debug the bug yourself.** During *The Mystery Bug*, open the mini code editor (press <kbd>D</kbd>), find the stale shared state in a five-line snippet, and choose a real fix - reset it, contain it behind a regression test, or swallow it and pay later.
+- **You debug the bug yourself.** During *The Mystery Bug*, open the mini code editor (press <kbd>D</kbd>), find the stale shared state in a five-line snippet, and choose a real fix - reset it, contain it behind a regression test, or swallow it and pay later. Choices that create delayed consequences carry a visible **delayed consequence** tag, so the cost model is legible in the moment.
 - **The finale is playable.** At midnight you present a fictional app to judges. The demo remembers your night: stable builds run smoothly, buried bugs crash on stage, scope creep shows as an unfinished feature, an exhausted team fumbles the flow - and a prepared fallback demo can save the run.
 - **The results screen teaches.** Every ending comes with a timeline of your decisions, the three choices that most shaped the outcome, an explanation composed from your actual history, and a short "what this teaches" section.
 
@@ -69,6 +69,7 @@ SUBMISSION.md   demo script, Devpost copy, testing checklist, judging notes
 ### Design notes
 
 - Art direction: a campus workspace at dusk, drawn once as inline SVG and reused by the title and game screens. The sky darkens and stars fade in as the night advances; laptop screens recolor with reliability; lamps flicker when energy is low; teammates show mood states (focused, tired, strained, pleased) driven by energy, morale and fatigue; warning badges appear in the scene when reliability or energy turns dangerous. All scene state is applied to the shared artwork source so every render of the scene reflects it.
+- Scene polish: sun position, moonrise and star fade are driven by game time; coffee steam rises, the plant sways, heads bob while typing, and teammates show smile/flat mouths matching their mood. The finale seats three judge silhouettes who nod or wince with the demo state, under a live submission-form countdown.
 - Live feedback: every decision animates floating deltas (e.g. `+12 Reliability`, `-20 min`), a contextual team reaction line, distinct positive/negative visuals and synthesized audio cues, and screen-reader announcements on danger thresholds. Nothing blocks input.
 - Audio is a tiny Web Audio synth (no audio files), off by default, toggle persisted in `localStorage`.
 - All dynamic strings are inserted with `textContent` or escaped; user input (team name) never touches `innerHTML`.
@@ -79,7 +80,7 @@ SUBMISSION.md   demo script, Devpost copy, testing checklist, judging notes
 node tests/engine.test.js
 ```
 
-52 assertions cover: stat clamping and NaN safety, clock math, ledger completeness and timestamps, the mentor branch, merge-hell gating, delayed-consequence flags (`bugSkipped` -> rehearsal crash -> `demoCrash`), per-outcome equivalence of the five debugging mini-game outcomes with their authored event choices, finale beat gating for all five demo states, fallback availability and resolution semantics, ending reachability for all seven endings, results-report contents (timeline, top decisions, cause-specific explanations, lessons), and restart/replay purity including the new run-state fields.
+52 assertions cover (unchanged and re-run after the polish pass): stat clamping and NaN safety, clock math, ledger completeness and timestamps, the mentor branch, merge-hell gating, delayed-consequence flags (`bugSkipped` -> rehearsal crash -> `demoCrash`), per-outcome equivalence of the five debugging mini-game outcomes with their authored event choices, finale beat gating for all five demo states, fallback availability and resolution semantics, ending reachability for all seven endings, results-report contents (timeline, top decisions, cause-specific explanations, lessons), and restart/replay purity including the new run-state fields.
 
 ## Deploy to GitHub Pages
 

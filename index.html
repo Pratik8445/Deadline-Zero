@@ -21,6 +21,11 @@
         <p class="kicker">A game about the night before the deadline</p>
         <h1 class="masthead">DEADLINE<span class="amp">&nbsp;</span>ZERO</h1>
         <p class="standfirst">Six hours. Three teammates. One push before midnight. Ship a demo that survives its own demo.</p>
+        <ul class="hook-cards" aria-label="What makes this run different">
+          <li><b>Debug it yourself</b><span>Open the mini code editor and fix the checkout bug for real.</span></li>
+          <li><b>The demo remembers</b><span>Buried bugs and tired teammates resurface in front of the judges.</span></li>
+          <li><b>Seven endings</b><span>Your grade is traced back to the exact decisions that caused it.</span></li>
+        </ul>
         <p class="intro">You lead a small team at a campus hackathon, and the submission form closes at midnight.
           Every choice spends the same three currencies: time, attention, and the people around you.
           Scope the pitch, debug the checkout bug yourself in a live code editor, manage your teammates'
@@ -65,7 +70,7 @@
           <span class="clock-left" id="clock-left">6h 00m left</span>
         </div>
       </div>
-    </header>
+    </header><div class="hour-strip" aria-hidden="true"><div class="hour-ticks"><span>18:00</span><span>19:00</span><span>20:00</span><span>21:00</span><span>22:00</span><span>23:00</span><span>00:00</span></div><div class="hour-track"><i id="hour-fill"></i></div></div>
 
     <div class="resources" id="resources" aria-label="Resources">
       <div class="res" data-res="build">
@@ -114,6 +119,8 @@
   <!-- ======================= FINALE SCREEN ======================= -->
   <section id="screen-finale" class="screen" aria-label="Final demo">
     <div class="finale-wrap">
+      <div class="judges" id="judges" aria-hidden="true"><span class="judge"></span><span class="judge"></span><span class="judge"></span></div>
+      <p class="finale-count" id="finale-countdown"></p>
       <p class="kicker">Zero hour - the judges are watching</p>
       <h2 class="finale-title" id="finale-stage">The demo</h2>
       <div class="fp-shell" id="finale-preview" hidden></div>
@@ -125,7 +132,7 @@
   <!-- ======================= END SCREEN ======================= -->
   <section id="screen-end" class="screen" aria-label="Results">
     <div class="end-wrap">
-      <p class="end-grade kicker" id="end-grade">Grade A</p>
+      <div class="end-stamp" id="end-stamp" aria-hidden="true"><span id="end-stamp-grade">A</span></div><p class="end-grade kicker" id="end-grade">Grade A</p>
       <h2 class="end-title" id="end-title">CLEAN SHIP</h2>
       <p class="end-verdict" id="end-verdict"></p>
       <div class="end-cols">
@@ -223,6 +230,7 @@
       </g>
       <!-- sun -->
       <circle class="art-sun" cx="690" cy="300" r="46" fill="#E8A13C" opacity=".9"/>
+      <circle class="art-moon" cx="150" cy="120" r="26" fill="#F2E9D8" opacity="0"/>
       <!-- skyline -->
       <path class="art-skyline" fill="#0C1322" opacity=".9" d="M0 330h60v-60h34v-40h50l10-28 12 28h44v70h40v-96h56v96h48v-52h44v52h58v-84h36l8-20 8 20h44v84h50v-60h46v60h60v-38h40v38h62V620H0z"/>
       <!-- window frame -->
@@ -288,6 +296,7 @@
         <path d="M34 66c0-22 52-22 52 0v-6c0-16-52-16-52 0z" fill="#22334F"/>
         <rect class="char-eyes" x="48" y="80" width="6" height="6" rx="3" fill="#0E1626"/><rect class="char-eyes" x="68" y="80" width="6" height="6" rx="3" fill="#0E1626"/>
         <g class="char-lids"><rect x="46" y="78" width="10" height="9" rx="2" fill="#F2E9D8"/><rect x="66" y="78" width="10" height="9" rx="2" fill="#F2E9D8"/></g>
+        <path class="mouth mouth-smile" d="M56 96q8 6 16 0" stroke="#0E1626" stroke-width="3" fill="none"/><line class="mouth mouth-flat" x1="52" y1="97" x2="76" y2="97" stroke="#0E1626" stroke-width="3"/>
       </g>
       <g class="char char-ira" transform="translate(410 258)">
         <path d="M30 124c-26 0-40 16-40 44v10h96v-6c0-30-16-48-42-48z" fill="#E8A13C"/>
@@ -296,6 +305,7 @@
         <path d="M34 70c0-24 52-24 52 0v-8c0-18-52-18-52 0z" fill="#152238"/>
         <rect class="char-eyes" x="48" y="84" width="6" height="6" rx="3" fill="#0E1626"/><rect class="char-eyes" x="68" y="84" width="6" height="6" rx="3" fill="#0E1626"/>
         <g class="char-lids"><rect x="46" y="82" width="10" height="9" rx="2" fill="#8A5A2B"/><rect x="66" y="82" width="10" height="9" rx="2" fill="#8A5A2B"/></g>
+        <path class="mouth mouth-smile" d="M56 100q8 6 16 0" stroke="#0E1626" stroke-width="3" fill="none"/><line class="mouth mouth-flat" x1="52" y1="101" x2="76" y2="101" stroke="#0E1626" stroke-width="3"/>
       </g>
       <g class="char char-neil" transform="translate(640 264)">
         <path d="M30 118c-26 0-40 16-40 44v10h96v-6c0-30-16-48-42-48z" fill="#F2E9D8"/>
@@ -304,11 +314,14 @@
         <path d="M34 64c0-22 52-22 52 0v-6c0-16-52-16-52 0z" fill="#5C4033"/>
         <rect class="char-eyes" x="48" y="78" width="6" height="6" rx="3" fill="#0E1626"/><rect class="char-eyes" x="68" y="78" width="6" height="6" rx="3" fill="#0E1626"/>
         <g class="char-lids"><rect x="46" y="76" width="10" height="9" rx="2" fill="#B08968"/><rect x="66" y="76" width="10" height="9" rx="2" fill="#B08968"/></g>
+        <path class="mouth mouth-smile" d="M56 94q8 6 16 0" stroke="#0E1626" stroke-width="3" fill="none"/><line class="mouth mouth-flat" x1="52" y1="95" x2="76" y2="95" stroke="#0E1626" stroke-width="3"/>
       </g>
       <!-- plant + coffee -->
-      <g transform="translate(60 380)"><rect x="0" y="30" width="34" height="42" rx="6" fill="#8A5A2B"/><path d="M17 30C4 18 2 4 17-8 32 4 30 18 17 30zM2 26C-10 20-12 8-4 0M32 26c12-6 14-18 6-26" stroke="#3E8E8B" stroke-width="6" fill="#3E8E8B"/></g>
+      <g class="plant" transform="translate(60 380)"><rect x="0" y="30" width="34" height="42" rx="6" fill="#8A5A2B"/><path d="M17 30C4 18 2 4 17-8 32 4 30 18 17 30zM2 26C-10 20-12 8-4 0M32 26c12-6 14-18 6-26" stroke="#3E8E8B" stroke-width="6" fill="#3E8E8B"/></g>
       <g class="cup" transform="translate(340 404)"><rect width="26" height="22" rx="5" fill="#F2E9D8"/><path d="M26 6h8v10h-8" fill="#F2E9D8"/><rect x="4" y="4" width="18" height="4" rx="2" fill="#8A5A2B"/></g>
       <g class="cup" transform="translate(560 404)"><rect width="26" height="22" rx="5" fill="#F2E9D8"/><rect x="4" y="4" width="18" height="4" rx="2" fill="#8A5A2B"/></g>
+      <g class="steam" transform="translate(348 396)"><path d="M4 0c-4-8 4-10 0-18" stroke="#F2E9D8" stroke-width="3" fill="none" opacity=".5"/><path d="M14 0c-4-8 4-10 0-18" stroke="#F2E9D8" stroke-width="3" fill="none" opacity=".35"/></g>
+      <g class="steam" transform="translate(568 396)"><path d="M4 0c-4-8 4-10 0-18" stroke="#F2E9D8" stroke-width="3" fill="none" opacity=".5"/><path d="M14 0c-4-8 4-10 0-18" stroke="#F2E9D8" stroke-width="3" fill="none" opacity=".35"/></g>
       <!-- dusk->night tint, driven by JS -->
       <rect class="art-night" width="900" height="620" fill="#060B16" opacity="0"/>
     </g>

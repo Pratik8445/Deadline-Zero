@@ -16,14 +16,17 @@
 
   var FIXES = [
     { key: '1', label: 'Clear the scratch state the moment a new checkout begins.',
-      outcome: 'fixed',
+      outcome: 'fixed', tone: 'is-good',
+      hint: 'Root-cause fix. Costs real time tonight, pays at the demo.',
       feedback: 'The second user gets a clean slate. Checkout lives.' },
     { key: '2', label: 'Give each request its own copy of the cart instead of sharing one.',
-      outcome: 'contained',
+      outcome: 'contained', tone: 'is-good',
+      hint: 'Disciplined variant: slightly slower, locked in by a regression test.',
       feedback: 'Each checkout owns its state, and a regression test locks it in.' },
     { key: '3', label: 'Wrap the charge step in a try/catch so errors vanish.',
-      outcome: 'skipped',
-      feedback: 'Quieter, not fixed — the second user still pays with someone else\'s cart.' }
+      outcome: 'skipped', tone: 'is-bad',
+      hint: 'Buries the bug. Faster now, resurfaces at rehearsal.',
+      feedback: 'Quieter, not fixed - the second user still pays with someone else\'s cart.' }
   ];
 
   function esc(s) {
@@ -40,6 +43,12 @@
     if (onResolve && outcome) onResolve(outcome);
   }
 
+  function feedback(msg, tone) {
+    var fb = root.querySelector('#mg-feedback');
+    text(fb, msg);
+    if (fb) fb.className = 'mg-feedback ' + (tone || '');
+  }
+
   function renderShell(onResolve) {
     root = document.getElementById('minigame-root');
     root.replaceChildren();
@@ -51,12 +60,13 @@
     card.setAttribute('aria-modal', 'true');
     card.setAttribute('aria-labelledby', 'mg-title');
     card.innerHTML =
-      '<h2 id="mg-title">debugger.js — checkout bug</h2>' +
+      '<h2 id="mg-title">debugger.js - checkout bug</h2>' +
       '<p class="mg-caption">Checkout works for the first user and crashes for the second. ' +
       'Read the snippet like a recipe and pick the line where the shared scratchpad goes stale.</p>' +
       '<pre class="mg-code" id="mg-code"></pre>' +
       '<p class="mg-feedback" id="mg-feedback" role="status"></p>' +
       '<div class="mg-actions" id="mg-actions"></div>' +
+      '<p class="mg-keys">Keys 1-5 pick a line - 1-3 pick a fix - Esc backs out</p>' +
       '<button type="button" class="mg-skip" id="mg-skip">Skip debugging</button>';
     root.appendChild(card);
     var code = card.querySelector('#mg-code');
@@ -71,7 +81,7 @@
       code.appendChild(b);
     });
     card.querySelector('#mg-skip').addEventListener('click', function () {
-      text(card.querySelector('#mg-feedback'), 'You close the editor. The bug stays exactly where it was.');
+      feedback('You close the editor. The bug stays exactly where it was.', 'is-bad');
       close(onResolve, 'skipped');
     });
     root.addEventListener('click', function (e) {
@@ -94,38 +104,39 @@
 
   function pickLine(n, onResolve) {
     if (state.phase !== 'lines') return;
-    var fb = root.querySelector('#mg-feedback');
     if (n === FAULTY) {
       state.phase = 'fixes';
-      text(fb, 'Found it. This line hands every user the same scratchpad — and nothing ever clears it. Now choose the fix.');
+      var faultyBtn = root.querySelector('.mg-line[data-n="1"]');
+      if (faultyBtn) faultyBtn.classList.add('is-found');
+      feedback('Found it. This line hands every user the same scratchpad - and nothing ever clears it. Now choose the fix.', 'is-good');
       var actions = root.querySelector('#mg-actions');
       actions.replaceChildren();
       FIXES.forEach(function (f) {
         var b = document.createElement('button');
         b.type = 'button'; b.className = 'mg-fix';
-        b.textContent = f.key + '. ' + f.label;
+        b.innerHTML = esc(f.key + '. ' + f.label) + '<span class="fin-hint">' + esc(f.hint) + '</span>';
         b.addEventListener('click', function () { chooseFix(f, onResolve); });
         actions.appendChild(b);
       });
       root.querySelectorAll('.mg-line').forEach(function (b) { b.disabled = true; });
-      var fbBtn = actions.querySelector('.mg-fix');
-      if (fbBtn) fbBtn.focus();
+      var firstFix = actions.querySelector('.mg-fix');
+      if (firstFix) firstFix.focus();
       return;
     }
     state.wrongPicks += 1;
     if (state.wrongPicks >= 2) {
-      text(fb, 'Second dead end. The editor window closes with the bug still inside it.');
+      feedback('Second dead end. The editor window closes with the bug still inside it.', 'is-bad');
       close(onResolve, 'failed');
       return;
     }
-    text(fb, 'That line runs fine for the first user — the bug only bites the second. Ten minutes gone.');
+    feedback('That line runs fine for the first user - the bug only bites the second. Ten minutes gone.', 'is-bad');
   }
 
   function chooseFix(f, onResolve) {
     if (state.phase !== 'fixes') return;
     var outcome = f.outcome;
     if (outcome === 'fixed' && state.wrongPicks > 0) outcome = 'wrongThenFixed';
-    text(root.querySelector('#mg-feedback'), f.feedback);
+    feedback(f.feedback, f.tone);
     close(onResolve, outcome);
   }
 
