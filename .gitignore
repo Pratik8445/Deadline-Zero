@@ -1,0 +1,15 @@
+# OS files
+Thumbs.db
+.DS_Store
+
+# Editor/IDE
+.vscode/
+.idea/
+
+# Node (if deps are ever added)
+node_modules/
+npm-debug.log*
+
+# Kiro spec/workspace metadata
+.kiro/
+

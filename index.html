@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEADLINE ZERO — survive the final six hours of a hackathon</title>
+<meta name="description" content="DEADLINE ZERO: a browser game about the last six hours of a student hackathon. Balance time, build, reliability, energy and morale, and ship something that works.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#choices">Skip to choices</a>
+
+<div class="app">
+
+  <!-- ======================= TITLE SCREEN ======================= -->
+  <section id="screen-title" class="screen is-active" aria-label="Title">
+    <div class="title-grid">
+      <div class="title-copy">
+        <p class="kicker">A game about the night before the deadline</p>
+        <h1 class="masthead">DEADLINE<span class="amp">&nbsp;</span>ZERO</h1>
+        <p class="standfirst">Six hours. Three teammates. One repository that is not
+          going to finish itself. The demo is at midnight.</p>
+        <p class="intro">You are the lead of a small team at a campus hackathon.
+          The idea is good. The build is not done. Ira owns the backend and a strong
+          opinion about migrations. Neil owns pixels and a circadian rhythm.
+          Every choice tonight spends the same three currencies: time, attention
+          and the people around you. Ship something that survives its own demo.</p>
+        <div class="title-actions">
+          <button id="btn-start" class="btn btn-primary" type="button">Start Run</button>
+          <button id="btn-howto" class="btn btn-ghost" type="button">How to Play</button>
+          <button id="btn-sound" class="btn btn-ghost btn-sound" type="button" aria-pressed="false">Sound: Off</button>
+        </div>
+        <label class="team-label" for="team-name">Team name</label>
+        <input id="team-name" class="team-input" type="text" maxlength="24"
+               placeholder="Team Nullpointer" autocomplete="off">
+        <p id="best-run" class="best-run" hidden></p>
+        <p class="credit">Built on Semester Survivor Simulator (MIT) · reimagined for LARPATHON</p>
+      </div>
+      <div class="title-art" aria-hidden="true">
+        <!-- Shared dusk-workshop illustration, small variant -->
+        <svg class="scene scene-title" viewBox="0 0 900 620" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrated hackathon workspace at dusk">
+          <use href="#dz-scene-art"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= GAME SCREEN ======================= -->
+  <section id="screen-game" class="screen" aria-label="Game">
+    <header class="hud" aria-label="Status">
+      <div class="hud-team">
+        <span class="hud-teamname" id="hud-teamname">Team</span>
+        <ul class="crew" id="crew">
+          <li class="crew-member" data-member="you"><span class="crew-dot you"></span>You · lead</li>
+          <li class="crew-member" data-member="ira"><span class="crew-dot ira"></span>Ira · backend</li>
+          <li class="crew-member" data-member="neil"><span class="crew-dot neil"></span>Neil · design</li>
+        </ul>
+      </div>
+      <div class="hud-clock" aria-live="off">
+        <svg viewBox="0 0 72 72" class="clock-ring" aria-hidden="true">
+          <circle class="clock-track" cx="36" cy="36" r="30"/>
+          <circle class="clock-fill" id="clock-fill" cx="36" cy="36" r="30"/>
+        </svg>
+        <div class="hud-clock-text">
+          <span class="clock-time" id="clock-time">18:00</span>
+          <span class="clock-left" id="clock-left">6h 00m left</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="resources" id="resources" aria-label="Resources">
+      <div class="res" data-res="build">
+        <div class="res-head"><span>Build</span><b id="res-build-v">30</b></div>
+        <div class="res-bar"><i id="res-build-bar"></i><em class="res-target" id="target-marker-build"></em></div>
+      </div>
+      <div class="res" data-res="rel">
+        <div class="res-head"><span>Reliability</span><b id="res-rel-v">55</b></div>
+        <div class="res-bar"><i id="res-rel-bar"></i></div>
+      </div>
+      <div class="res" data-res="energy">
+        <div class="res-head"><span>Energy</span><b id="res-energy-v">80</b></div>
+        <div class="res-bar"><i id="res-energy-bar"></i></div>
+      </div>
+      <div class="res" data-res="morale">
+        <div class="res-head"><span>Morale</span><b id="res-morale-v">70</b></div>
+        <div class="res-bar"><i id="res-morale-bar"></i></div>
+      </div>
+    </div>
+
+    <div class="stage" aria-live="polite">
+      <div class="scene-frame">
+        <svg class="scene scene-game" viewBox="0 0 900 620" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrated hackathon workspace, changing with the night">
+          <use href="#dz-scene-art"/>
+        </svg>
+      </div>
+
+      <article class="event-card">
+        <p class="event-stage" id="event-stage">Hour One</p>
+        <h2 class="event-title" id="event-title">The Pitch</h2>
+        <p class="event-speaker" id="event-speaker">You (team lead)</p>
+        <p class="event-prompt" id="event-prompt"></p>
+        <p class="event-report" id="event-report" hidden></p>
+        <div class="choices" id="choices"></div>
+        <p class="keyhint" id="keyhint">Press 1–4 to choose · P pause · M sound · R restart</p>
+      </article>
+    </div>
+
+    <footer class="gamefoot">
+      <button id="btn-pause" class="btn btn-ghost" type="button">Pause</button>
+    </footer>
+  </section>
+
+  <!-- ======================= END SCREEN ======================= -->
+  <section id="screen-end" class="screen" aria-label="Results">
+    <div class="end-wrap">
+      <p class="end-grade kicker" id="end-grade">Grade A</p>
+      <h2 class="end-title" id="end-title">CLEAN SHIP</h2>
+      <p class="end-verdict" id="end-verdict"></p>
+      <div class="end-cols">
+        <div class="end-col">
+          <h3>Final board</h3>
+          <ul class="final-stats" id="final-stats"></ul>
+          <h3>Commits survived</h3>
+          <p class="final-line" id="final-time"></p>
+          <p class="final-line" id="final-team"></p>
+        </div>
+        <div class="end-col">
+          <h3>Decision ledger</h3>
+          <ol class="ledger" id="ledger"></ol>
+        </div>
+      </div>
+      <h3 class="ach-head">Achievements</h3>
+      <ul class="achievements" id="achievements"></ul>
+      <div class="end-actions">
+        <button id="btn-replay" class="btn btn-primary" type="button">Run It Again</button>
+        <button id="btn-title" class="btn btn-ghost" type="button">Title Screen</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ======================= MODALS ======================= -->
+<div class="modal" id="modal-howto" hidden role="dialog" aria-modal="true" aria-labelledby="howto-title">
+  <div class="modal-card">
+    <h2 id="howto-title">How to Play</h2>
+    <p><strong>DEADLINE ZERO</strong> covers the final six hours of a hackathon, 18:00 to midnight.
+      Each decision advances the clock — read at your own pace, the timer waits for you.</p>
+    <ul class="howto-list">
+      <li><strong>Build</strong> is how much of the pitch actually exists. The dotted marker on the Build bar is your scope target; reach it to contend.</li>
+      <li><strong>Reliability</strong> is whether the demo survives strangers clicking things. Under 40, the stage eats you.</li>
+      <li><strong>Energy</strong> is the team's battery. Hit zero and someone collapses — that costs almost an hour of the night.</li>
+      <li><strong>Morale</strong> keeps output fast and merges polite. Grind it down and the code gets sloppy.</li>
+      <li>Teammates accumulate <strong>fatigue</strong> when you lean on them; tired hands ship tired bugs later.</li>
+      <li>Choices have delayed consequences: bugs you bury and merges you force resurface at rehearsal and on stage.</li>
+    </ul>
+    <p class="howto-keys">Keys: <kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>Enter</kbd> confirm · <kbd>P</kbd> pause · <kbd>M</kbd> sound · <kbd>R</kbd> restart</p>
+    <button id="btn-close-howto" class="btn btn-primary" type="button">Got It</button>
+  </div>
+</div>
+
+<div class="modal" id="modal-pause" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title">
+  <div class="modal-card">
+    <h2 id="pause-title">Paused</h2>
+    <p>The clock is holding. Your bugs are patient.</p>
+    <div class="modal-actions">
+      <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+      <button id="btn-restart" class="btn btn-ghost" type="button">Restart Run</button>
+      <button id="btn-quit" class="btn btn-ghost" type="button">Title Screen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal-confirm" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="modal-card">
+    <h2 id="confirm-title">Restart this run?</h2>
+    <p>The current night and its ledger will be lost.</p>
+    <div class="modal-actions">
+      <button id="btn-confirm-yes" class="btn btn-primary" type="button">Restart</button>
+      <button id="btn-confirm-no" class="btn btn-ghost" type="button">Keep Playing</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= SHARED ARTWORK (Deadline Zero) ======================= -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <g id="dz-scene-art">
+      <!-- dusk sky -->
+      <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#16233C"/><stop offset=".55" stop-color="#28405E"/>
+        <stop offset=".8" stop-color="#6E4A56"/><stop offset="1" stop-color="#C98A4B"/>
+      </linearGradient>
+      <rect width="900" height="620" fill="#10192B"/>
+      <rect class="art-sky" width="900" height="620" fill="url(#skyG)"/>
+      <!-- sun -->
+      <circle class="art-sun" cx="690" cy="300" r="46" fill="#E8A13C" opacity=".9"/>
+      <!-- skyline -->
+      <path class="art-skyline" fill="#0C1322" opacity=".9" d="M0 330h60v-60h34v-40h50l10-28 12 28h44v70h40v-96h56v96h48v-52h44v52h58v-84h36l8-20 8 20h44v84h50v-60h46v60h60v-38h40v38h62V620H0z"/>
+      <!-- window frame -->
+      <rect x="18" y="18" width="864" height="584" fill="none" stroke="#0B111E" stroke-width="36"/>
+      <!-- room floor -->
+      <rect y="470" width="900" height="150" fill="#0E1626"/>
+      <rect y="470" width="900" height="8" fill="#1B2A44"/>
+      <!-- back wall shelf -->
+      <rect x="70" y="150" width="180" height="10" fill="#152238"/>
+      <rect x="96" y="118" width="8" height="34" fill="#2A3B5C"/><rect x="112" y="126" width="8" height="26" fill="#3E8E8B"/>
+      <rect x="128" y="112" width="8" height="40" fill="#F2E9D8"/><rect x="146" y="122" width="8" height="30" fill="#8A5A2B"/>
+      <!-- wall clock -->
+      <g class="wall-clock" transform="translate(790 120)">
+        <circle r="30" fill="#F2E9D8" stroke="#0B111E" stroke-width="6"/>
+        <line id="hand-h" x1="0" y1="0" x2="0" y2="-14" stroke="#0E1626" stroke-width="5" stroke-linecap="round"/>
+        <line id="hand-m" x1="0" y1="0" x2="0" y2="-21" stroke="#0E1626" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <!-- desk -->
+      <rect x="80" y="430" width="740" height="22" rx="6" fill="#27405F"/>
+      <rect x="110" y="452" width="18" height="130" fill="#1E3350"/><rect x="772" y="452" width="18" height="130" fill="#1E3350"/>
+      <!-- lamps -->
+      <g class="lamp"><rect x="140" y="330" width="8" height="100" fill="#33486B"/><path d="M124 336h40l-10-26h-20z" fill="#E8A13C"/><circle class="lamp-glow" cx="144" cy="346" r="70" fill="#E8A13C" opacity=".14"/></g>
+      <g class="lamp"><rect x="712" y="330" width="8" height="100" fill="#33486B"/><path d="M696 336h40l-10-26h-20z" fill="#E8A13C"/><circle class="lamp-glow" cx="716" cy="346" r="70" fill="#E8A13C" opacity=".14"/></g>
+      <!-- laptops (screens change colour with reliability/build) -->
+      <g class="laptop" transform="translate(150 352)">
+        <rect x="0" y="0" width="120" height="74" rx="8" fill="#0B111E"/>
+        <rect class="lt-screen" x="6" y="6" width="108" height="62" rx="4" fill="#3E8E8B"/>
+        <rect x="14" y="72" width="92" height="10" rx="4" fill="#22334F"/>
+      </g>
+      <g class="laptop" transform="translate(390 348)">
+        <rect x="0" y="0" width="120" height="74" rx="8" fill="#0B111E"/>
+        <rect class="lt-screen" x="6" y="6" width="108" height="62" rx="4" fill="#E8A13C"/>
+        <rect x="14" y="72" width="92" height="10" rx="4" fill="#22334F"/>
+      </g>
+      <g class="laptop" transform="translate(630 352)">
+        <rect x="0" y="0" width="120" height="74" rx="8" fill="#0B111E"/>
+        <rect class="lt-screen" x="6" y="6" width="108" height="62" rx="4" fill="#3E8E8B"/>
+        <rect x="14" y="72" width="92" height="10" rx="4" fill="#22334F"/>
+      </g>
+      <!-- characters -->
+      <g class="char char-you" transform="translate(180 262)">
+        <path d="M30 120c-26 0-40 16-40 44v10h96v-6c0-30-16-48-42-48z" fill="#3E8E8B"/>
+        <rect class="char-head" x="34" y="52" width="52" height="52" rx="16" fill="#F2E9D8"/>
+        <path d="M34 66c0-22 52-22 52 0v-6c0-16-52-16-52 0z" fill="#22334F"/>
+        <rect class="char-eyes" x="48" y="80" width="6" height="6" rx="3" fill="#0E1626"/><rect class="char-eyes" x="68" y="80" width="6" height="6" rx="3" fill="#0E1626"/>
+      </g>
+      <g class="char char-ira" transform="translate(410 258)">
+        <path d="M30 124c-26 0-40 16-40 44v10h96v-6c0-30-16-48-42-48z" fill="#E8A13C"/>
+        <rect class="char-head" x="34" y="56" width="52" height="52" rx="16" fill="#8A5A2B"/>
+        <path d="M34 70c0-24 52-24 52 0v-8c0-18-52-18-52 0z" fill="#152238"/>
+        <rect class="char-eyes" x="48" y="84" width="6" height="6" rx="3" fill="#0E1626"/><rect class="char-eyes" x="68" y="84" width="6" height="6" rx="3" fill="#0E1626"/>
+      </g>
+      <g class="char char-neil" transform="translate(640 264)">
+        <path d="M30 118c-26 0-40 16-40 44v10h96v-6c0-30-16-48-42-48z" fill="#F2E9D8"/>
+        <rect class="char-head" x="34" y="50" width="52" height="52" rx="16" fill="#B08968"/>
+        <path d="M34 64c0-22 52-22 52 0v-6c0-16-52-16-52 0z" fill="#5C4033"/>
+        <rect class="char-eyes" x="48" y="78" width="6" height="6" rx="3" fill="#0E1626"/><rect class="char-eyes" x="68" y="78" width="6" height="6" rx="3" fill="#0E1626"/>
+      </g>
+      <!-- plant + coffee -->
+      <g transform="translate(60 380)"><rect x="0" y="30" width="34" height="42" rx="6" fill="#8A5A2B"/><path d="M17 30C4 18 2 4 17-8 32 4 30 18 17 30zM2 26C-10 20-12 8-4 0M32 26c12-6 14-18 6-26" stroke="#3E8E8B" stroke-width="6" fill="#3E8E8B"/></g>
+      <g class="cup" transform="translate(340 404)"><rect width="26" height="22" rx="5" fill="#F2E9D8"/><path d="M26 6h8v10h-8" fill="#F2E9D8"/><rect x="4" y="4" width="18" height="4" rx="2" fill="#8A5A2B"/></g>
+      <g class="cup" transform="translate(560 404)"><rect width="26" height="22" rx="5" fill="#F2E9D8"/><rect x="4" y="4" width="18" height="4" rx="2" fill="#8A5A2B"/></g>
+      <!-- dusk->night tint, driven by JS -->
+      <rect class="art-night" width="900" height="620" fill="#060B16" opacity="0"/>
+    </g>
+  </defs>
+</svg>
+
+<script src="scenarios.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
